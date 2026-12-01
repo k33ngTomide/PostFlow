@@ -18,7 +18,7 @@ export function Pagination({ page, totalPages, onPageChange }: PaginationProps) 
         <span className="font-semibold text-slate-900 dark:text-slate-100">{totalPages}</span>
       </p>
       <div className="flex items-center gap-1">
-        <Button variant="secondary" onClick={() => onPageChange(page - 1)} disabled={page === 1} aria-label="Previous page" className="!h-9 !px-2.5">
+        <Button variant="secondary" onClick={() => onPageChange(page - 1)} disabled={page === 1} aria-label="Previous page" className="h-9! px-2.5!">
           <ChevronLeft size={16} aria-hidden="true" /> <span className="hidden sm:inline">Previous</span>
         </Button>
         {getVisiblePages(page, totalPages).map((pageNumber) => (
@@ -28,12 +28,12 @@ export function Pagination({ page, totalPages, onPageChange }: PaginationProps) 
             onClick={() => onPageChange(pageNumber)}
             aria-current={pageNumber === page ? "page" : undefined}
             aria-label={`Page ${pageNumber}`}
-            className="!h-9 min-w-9 !px-2"
+            className="h-9! min-w-9 px-2!"
           >
             {pageNumber}
           </Button>
         ))}
-        <Button variant="secondary" onClick={() => onPageChange(page + 1)} disabled={page === totalPages} aria-label="Next page" className="!h-9 !px-2.5">
+        <Button variant="secondary" onClick={() => onPageChange(page + 1)} disabled={page === totalPages} aria-label="Next page" className="h-9! px-2.5!">
           <span className="hidden sm:inline">Next</span> <ChevronRight size={16} aria-hidden="true" />
         </Button>
       </div>
