@@ -48,14 +48,13 @@ export function PostsDashboard() {
   const totalPages = Math.max(1, Math.ceil(filteredPosts.length / POSTS_PER_PAGE))
   const visiblePosts = filteredPosts.slice((page - 1) * POSTS_PER_PAGE, page * POSTS_PER_PAGE)
 
-  async function handleCreate(input: CreatePostInput): Promise<Post> {
-    const createdPost = await createPostMutation.mutateAsync(input)
+  async function handleCreate(input: CreatePostInput) {
+    await createPostMutation.mutateAsync(input)
     setCreateOpen(false)
     setPage(1)
     setSearch("")
     setDebouncedSearch("")
     setToast({ id: Date.now(), text: "Post created successfully." })
-    return createdPost
   }
 
   function handleSearchChange(value: string) {
@@ -126,8 +125,16 @@ export function PostsDashboard() {
         </section>
       </div>
 
-      <CreatePostModal open={createOpen} onClose={() => setCreateOpen(false)} onCreate={handleCreate} />
-      <PostDetailsModal post={selectedPost} onClose={() => setSelectedPost(null)} />
+      {createOpen ? (
+        <CreatePostModal
+          isPending={createPostMutation.isPending}
+          onClose={() => setCreateOpen(false)}
+          onCreate={handleCreate}
+        />
+      ) : null}
+      {selectedPost ? (
+        <PostDetailsModal post={selectedPost} onClose={() => setSelectedPost(null)} />
+      ) : null}
       <Toast message={toast} onClose={() => setToast(null)} />
     </DashboardShell>
   )

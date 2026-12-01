@@ -30,3 +30,8 @@ button:not(:disabled),
 a {
   cursor: pointer;
 }
+
+/* Stop the page scrolling behind an open dialog. */
+body:has(dialog[open]) {
+  overflow: hidden;
+}
