@@ -12,7 +12,7 @@ interface PostDetailsModalProps {
 
 export function PostDetailsModal({ post, onClose }: PostDetailsModalProps) {
   const closeRef = useRef<HTMLButtonElement>(null)
-  const details = usePost(post?.id ?? null)
+  const details = usePost(post && !post.isLocal ? post.id : null)
 
   useEffect(() => {
     if (post) closeRef.current?.focus()

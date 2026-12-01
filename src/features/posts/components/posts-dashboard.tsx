@@ -96,7 +96,7 @@ export function PostsDashboard() {
                   className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-800"
                 />
               </label>
-              <button type="button" onClick={() => setCreateOpen(true)} className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-blue-600 px-3.5 text-sm font-semibold text-white hover:bg-blue-700">
+              <button type="button" onClick={() => setCreateOpen(true)} disabled={!postsQuery.data} className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-blue-600 px-3.5 text-sm font-semibold text-white hover:bg-blue-700">
                 <Plus size={17} /> <span className="hidden sm:inline">Create Post</span>
               </button>
             </div>
