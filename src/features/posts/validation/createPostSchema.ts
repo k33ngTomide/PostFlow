@@ -9,10 +9,12 @@ export const createPostInitialValues: CreatePostInput = {
 
 export const createPostSchema = Yup.object({
   title: Yup.string()
+    .trim()
     .required("Title is required.")
     .min(3, "Title must be at least 3 characters.")
     .max(100, "Title must be 100 characters or fewer."),
   body: Yup.string()
+    .trim()
     .required("Body is required.")
     .min(10, "Body must be at least 10 characters."),
   userId: Yup.number()

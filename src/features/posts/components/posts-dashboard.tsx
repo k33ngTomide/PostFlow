@@ -1,36 +1,33 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
-import { Database, FileStack, Plus, Search } from "lucide-react"
+import { useEffect, useState } from "react"
+import { Database, FileStack, Rows3 } from "lucide-react"
 import { DashboardShell } from "@/components/dashboard-shell"
 import { Toast, type ToastMessage } from "@/components/toast"
+import { CreatePostModal } from "@/features/posts/components/create-post-modal"
+import { EmptyState } from "@/features/posts/components/empty-state"
+import { ErrorState } from "@/features/posts/components/error-state"
+import { LoadingSkeleton } from "@/features/posts/components/loading-skeleton"
+import { NoResultsState } from "@/features/posts/components/no-results-state"
+import { Pagination } from "@/features/posts/components/pagination"
+import { PostDetailsModal } from "@/features/posts/components/post-details-modal"
+import { PostsTable } from "@/features/posts/components/posts-table"
+import { SearchInput } from "@/features/posts/components/search-input"
+import { StatsCard } from "@/features/posts/components/stats-card"
 import { useCreatePost, usePosts } from "@/features/posts/hooks/usePosts"
 import type { CreatePostInput, Post } from "@/features/posts/types/post"
-import { StatsCard } from "@/features/posts/components/stats-card"
-import { PostsTable } from "@/features/posts/components/posts-table"
-import { Pagination } from "@/features/posts/components/pagination"
-import { LoadingSkeleton } from "@/features/posts/components/loading-skeleton"
-import { ErrorState } from "@/features/posts/components/error-state"
-import { EmptyState } from "@/features/posts/components/empty-state"
-import { CreatePostModal } from "@/features/posts/components/create-post-modal"
-import { PostDetailsModal } from "@/features/posts/components/post-details-modal"
-
-const POSTS_PER_PAGE = 10
+import { filterByTitle } from "@/features/posts/utils/filter-by-title"
+import { getPageItems, getTotalPages, POSTS_PER_PAGE } from "@/features/posts/utils/pagination"
+import { getErrorMessage } from "@/lib/get-error-message"
 
 export function PostsDashboard() {
   const postsQuery = usePosts()
   const createPostMutation = useCreatePost()
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState("")
-  const [debouncedSearch, setDebouncedSearch] = useState("")
   const [createOpen, setCreateOpen] = useState(false)
   const [selectedPost, setSelectedPost] = useState<Post | null>(null)
   const [toast, setToast] = useState<ToastMessage | null>(null)
-
-  useEffect(() => {
-    const timeout = window.setTimeout(() => setDebouncedSearch(search.trim()), 250)
-    return () => window.clearTimeout(timeout)
-  }, [search])
 
   useEffect(() => {
     if (!toast) return
@@ -38,24 +35,13 @@ export function PostsDashboard() {
     return () => window.clearTimeout(timeout)
   }, [toast])
 
-  const filteredPosts = useMemo(() => {
-    const posts = postsQuery.data ?? []
-    const query = debouncedSearch.toLowerCase()
-    if (!query) return posts
-    return posts.filter((post) => post.title.toLowerCase().includes(query))
-  }, [postsQuery.data, debouncedSearch])
+  const posts = postsQuery.data ?? []
+  const filteredPosts = filterByTitle(posts, search)
+  const totalPages = getTotalPages(filteredPosts.length)
+  const hasData = postsQuery.data !== undefined
 
-  const totalPages = Math.max(1, Math.ceil(filteredPosts.length / POSTS_PER_PAGE))
-  const visiblePosts = filteredPosts.slice((page - 1) * POSTS_PER_PAGE, page * POSTS_PER_PAGE)
-
-  async function handleCreate(input: CreatePostInput): Promise<Post> {
-    const createdPost = await createPostMutation.mutateAsync(input)
-    setCreateOpen(false)
-    setPage(1)
-    setSearch("")
-    setDebouncedSearch("")
-    setToast({ id: Date.now(), text: "Post created successfully." })
-    return createdPost
+  function openCreateModal() {
+    setCreateOpen(true)
   }
 
   function handleSearchChange(value: string) {
@@ -63,71 +49,65 @@ export function PostsDashboard() {
     setPage(1)
   }
 
+  async function handleCreate(input: CreatePostInput) {
+    await createPostMutation.mutateAsync(input)
+    // Return to the first unfiltered page so the new post is visible at the top.
+    handleSearchChange("")
+    setCreateOpen(false)
+    setToast({ id: Date.now(), text: "Post created successfully." })
+  }
+
+  function renderPosts() {
+    if (postsQuery.isPending) return <LoadingSkeleton />
+    if (postsQuery.isError) {
+      return (
+        <ErrorState
+          message={getErrorMessage(postsQuery.error, "Something went wrong.")}
+          onRetry={() => void postsQuery.refetch()}
+        />
+      )
+    }
+    if (posts.length === 0) return <EmptyState onCreate={openCreateModal} />
+    if (filteredPosts.length === 0) return <NoResultsState onClear={() => handleSearchChange("")} />
+
+    return (
+      <>
+        <PostsTable posts={getPageItems(filteredPosts, page)} onViewPost={setSelectedPost} />
+        <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+      </>
+    )
+  }
+
   return (
-    <DashboardShell onCreatePost={() => setCreateOpen(true)} search={search} onSearchChange={handleSearchChange}>
-      <div>
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-[28px]">Posts Management</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Manage, view and create posts from your dashboard.</p>
+    // Creating is disabled until the list has loaded, so there is a cache to add to.
+    <DashboardShell onCreatePost={openCreateModal} createDisabled={!hasData}>
+      <h1 className="text-2xl font-bold tracking-tight sm:text-[28px]">Posts Management</h1>
+      <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Manage, view and create posts from your dashboard.</p>
+
+      <section aria-label="Post summary" className="mt-6 grid gap-4 sm:grid-cols-3">
+        <StatsCard label="Total Posts" value={hasData ? filteredPosts.length : "–"} icon={<Database size={19} />} detail={search.trim() ? "Matching posts" : "Available posts"} />
+        <StatsCard label="Current Page" value={hasData ? page : "–"} icon={<FileStack size={19} />} detail={hasData ? `of ${totalPages}` : "Waiting for data"} />
+        <StatsCard label="Posts Per Page" value={POSTS_PER_PAGE} icon={<Rows3 size={19} />} detail="Fixed page size" />
+      </section>
+
+      <section id="posts" aria-labelledby="posts-heading" className="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-col gap-4 border-b border-slate-200 px-5 py-5 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800">
+          <h2 id="posts-heading" className="text-base font-bold">All Posts</h2>
+          <SearchInput value={search} onChange={handleSearchChange} />
         </div>
+        {renderPosts()}
+      </section>
 
-        <section aria-label="Post summary" className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <StatsCard label="Total Posts" value={filteredPosts.length} icon={<Database size={19} />} detail={debouncedSearch ? "Matching posts" : "Available posts"} />
-          <StatsCard label="Current Page" value={filteredPosts.length === 0 ? 0 : page} icon={<FileStack size={19} />} detail={`of ${Math.max(1, totalPages)} pages`} />
-          <StatsCard label="Posts Per Page" value={POSTS_PER_PAGE} icon={<Plus size={19} />} detail="Fixed page size" />
-        </section>
-
-        <section id="posts" className="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex flex-col gap-4 border-b border-slate-200 px-5 py-5 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800">
-            <div>
-              <h2 className="text-base font-bold">All Posts</h2>
-              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                {filteredPosts.length} {filteredPosts.length === 1 ? "post" : "posts"} available
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <label className="relative flex-1 md:hidden">
-                <span className="sr-only">Search posts by title</span>
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
-                <input
-                  value={search}
-                  onChange={(event) => handleSearchChange(event.target.value)}
-                  placeholder="Search posts..."
-                  className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-800"
-                />
-              </label>
-              <button type="button" onClick={() => setCreateOpen(true)} className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-blue-600 px-3.5 text-sm font-semibold text-white hover:bg-blue-700">
-                <Plus size={17} /> <span className="hidden sm:inline">Create Post</span>
-              </button>
-            </div>
-          </div>
-
-          {postsQuery.isLoading ? (
-            <LoadingSkeleton />
-          ) : postsQuery.isError ? (
-            <ErrorState onRetry={() => void postsQuery.refetch()} />
-          ) : filteredPosts.length === 0 ? (
-            debouncedSearch ? (
-              <div className="flex min-h-72 flex-col items-center justify-center px-6 text-center">
-                <Search size={28} className="text-slate-300" />
-                <h3 className="mt-4 text-base font-semibold">No matching posts</h3>
-                <p className="mt-1 text-sm text-slate-500">Try a different title search.</p>
-                <button type="button" onClick={() => handleSearchChange("")} className="mt-5 h-10 rounded-lg border border-slate-200 px-4 text-sm font-semibold dark:border-slate-700">Clear search</button>
-              </div>
-            ) : (
-              <EmptyState onCreate={() => setCreateOpen(true)} />
-            )
-          ) : (
-            <>
-              <PostsTable posts={visiblePosts} onViewPost={setSelectedPost} />
-              <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
-            </>
-          )}
-        </section>
-      </div>
-
-      <CreatePostModal open={createOpen} onClose={() => setCreateOpen(false)} onCreate={handleCreate} />
-      <PostDetailsModal post={selectedPost} onClose={() => setSelectedPost(null)} />
+      {createOpen ? (
+        <CreatePostModal
+          isPending={createPostMutation.isPending}
+          onClose={() => setCreateOpen(false)}
+          onCreate={handleCreate}
+        />
+      ) : null}
+      {selectedPost ? (
+        <PostDetailsModal post={selectedPost} onClose={() => setSelectedPost(null)} />
+      ) : null}
       <Toast message={toast} onClose={() => setToast(null)} />
     </DashboardShell>
   )

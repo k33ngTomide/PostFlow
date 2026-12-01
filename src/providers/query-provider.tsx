@@ -12,6 +12,11 @@ export function QueryProvider({ children }: Readonly<{ children: ReactNode }>) {
             staleTime: 60 * 1000,
             retry: 1,
             refetchOnWindowFocus: false,
+            // Fail with a visible error when offline instead of pausing silently.
+            networkMode: "always",
+          },
+          mutations: {
+            networkMode: "always",
           },
         },
       }),
