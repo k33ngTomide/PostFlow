@@ -1,16 +1,16 @@
 "use client"
 
 import { useState, type ReactNode } from "react"
-import { BarChart3, Menu, Moon, Plus, Search, Sun, X, LayoutGrid, UserRound } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { BarChart3, Menu, Moon, Plus, Sun, X, LayoutGrid, UserRound } from "lucide-react"
 
 interface DashboardShellProps {
   children: ReactNode
   onCreatePost: () => void
-  search: string
-  onSearchChange: (value: string) => void
+  createDisabled: boolean
 }
 
-export function DashboardShell({ children, onCreatePost, search, onSearchChange }: DashboardShellProps) {
+export function DashboardShell({ children, onCreatePost, createDisabled }: DashboardShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [dark, setDark] = useState(() =>
     typeof window !== "undefined" && window.localStorage.getItem("postflow-theme") === "dark",
@@ -90,19 +90,9 @@ export function DashboardShell({ children, onCreatePost, search, onSearchChange 
             </button>
             <div className="hidden sm:block">
               <p className="text-xs font-medium text-slate-500">Dashboard / Posts</p>
-              <h1 className="text-lg font-bold">Posts Management</h1>
+              <p className="text-lg font-bold">Posts Management</p>
             </div>
             <div className="ml-auto flex items-center gap-2">
-              <label className="relative hidden md:block">
-                <span className="sr-only">Search posts by title</span>
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
-                <input
-                  value={search}
-                  onChange={(event) => onSearchChange(event.target.value)}
-                  placeholder="Search posts..."
-                  className="h-10 w-52 rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm outline-none transition focus:border-blue-500 focus:ring-3 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-800 dark:focus:ring-blue-500/20"
-                />
-              </label>
               <button
                 type="button"
                 onClick={toggleTheme}
@@ -111,13 +101,9 @@ export function DashboardShell({ children, onCreatePost, search, onSearchChange 
               >
                 {dark ? <Sun size={18} /> : <Moon size={18} />}
               </button>
-              <button
-                type="button"
-                onClick={onCreatePost}
-                className="inline-flex h-10 items-center gap-2 rounded-lg bg-blue-600 px-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-3 focus:ring-blue-200"
-              >
-                <Plus size={17} /> <span className="hidden sm:inline">Create Post</span>
-              </button>
+              <Button onClick={onCreatePost} disabled={createDisabled} aria-label="Create post">
+                <Plus size={17} aria-hidden="true" /> <span className="hidden sm:inline">Create post</span>
+              </Button>
             </div>
           </div>
         </header>
