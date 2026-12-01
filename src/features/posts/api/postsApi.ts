@@ -1,13 +1,5 @@
-import axios from "axios"
+import { apiClient } from "@/lib/api-client"
 import type { CreatePostInput, Post } from "@/features/posts/types/post"
-
-export const apiClient = axios.create({
-  baseURL:
-    process.env.NEXT_PUBLIC_API_BASE_URL ||
-    "https://jsonplaceholder.typicode.com",
-  timeout: 10000,
-  headers: { "Content-Type": "application/json" },
-})
 
 export async function getPosts(): Promise<Post[]> {
   const response = await apiClient.get<Post[]>("/posts")

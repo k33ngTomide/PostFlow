@@ -1,9 +1,9 @@
 "use client"
 
 import { Formik, Form, Field } from "formik"
-import { isAxiosError } from "axios"
 import { AlertCircle, LoaderCircle, X } from "lucide-react"
 import { useEffect, useRef } from "react"
+import { getErrorMessage } from "@/lib/get-error-message"
 import type { CreatePostInput, Post } from "@/features/posts/types/post"
 import { createPostInitialValues, createPostSchema } from "@/features/posts/validation/createPostSchema"
 
@@ -11,14 +11,6 @@ interface CreatePostModalProps {
   open: boolean
   onClose: () => void
   onCreate: (input: CreatePostInput) => Promise<Post>
-}
-
-function getErrorMessage(error: unknown): string {
-  if (isAxiosError<{ message?: string }>(error)) {
-    return error.response?.data?.message ?? "The post could not be created. Please try again."
-  }
-  if (error instanceof Error) return error.message
-  return "The post could not be created. Please try again."
 }
 
 export function CreatePostModal({ open, onClose, onCreate }: CreatePostModalProps) {
@@ -85,7 +77,7 @@ export function CreatePostModal({ open, onClose, onCreate }: CreatePostModalProp
               })
               helpers.resetForm()
             } catch (error: unknown) {
-              helpers.setStatus(getErrorMessage(error))
+              helpers.setStatus(getErrorMessage(error, "The post could not be created."))
             } finally {
               helpers.setSubmitting(false)
             }

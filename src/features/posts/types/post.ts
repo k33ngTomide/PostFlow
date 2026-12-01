@@ -10,7 +10,3 @@ export interface CreatePostInput {
   body: string
   userId: number
 }
-
-export interface ApiErrorResponse {
-  message?: string
-}
