@@ -33,10 +33,6 @@ export function PostsDashboard() {
   }, [search])
 
   useEffect(() => {
-    setPage(1)
-  }, [debouncedSearch])
-
-  useEffect(() => {
     if (!toast) return
     const timeout = window.setTimeout(() => setToast(null), 4000)
     return () => window.clearTimeout(timeout)
@@ -62,8 +58,13 @@ export function PostsDashboard() {
     return createdPost
   }
 
+  function handleSearchChange(value: string) {
+    setSearch(value)
+    setPage(1)
+  }
+
   return (
-    <DashboardShell onCreatePost={() => setCreateOpen(true)} search={search} onSearchChange={setSearch}>
+    <DashboardShell onCreatePost={() => setCreateOpen(true)} search={search} onSearchChange={handleSearchChange}>
       <div>
         <div>
           <h1 className="text-2xl font-bold tracking-tight sm:text-[28px]">Posts Management</h1>
@@ -90,7 +91,7 @@ export function PostsDashboard() {
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
                 <input
                   value={search}
-                  onChange={(event) => setSearch(event.target.value)}
+                  onChange={(event) => handleSearchChange(event.target.value)}
                   placeholder="Search posts..."
                   className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-800"
                 />
@@ -111,7 +112,7 @@ export function PostsDashboard() {
                 <Search size={28} className="text-slate-300" />
                 <h3 className="mt-4 text-base font-semibold">No matching posts</h3>
                 <p className="mt-1 text-sm text-slate-500">Try a different title search.</p>
-                <button type="button" onClick={() => setSearch("")} className="mt-5 h-10 rounded-lg border border-slate-200 px-4 text-sm font-semibold dark:border-slate-700">Clear search</button>
+                <button type="button" onClick={() => handleSearchChange("")} className="mt-5 h-10 rounded-lg border border-slate-200 px-4 text-sm font-semibold dark:border-slate-700">Clear search</button>
               </div>
             ) : (
               <EmptyState onCreate={() => setCreateOpen(true)} />

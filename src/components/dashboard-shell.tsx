@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, type ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 import { BarChart3, Menu, Moon, Plus, Search, Sun, X, LayoutGrid, UserRound } from "lucide-react"
 
 interface DashboardShellProps {
@@ -12,14 +12,9 @@ interface DashboardShellProps {
 
 export function DashboardShell({ children, onCreatePost, search, onSearchChange }: DashboardShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false)
-  const [dark, setDark] = useState(false)
-
-  useEffect(() => {
-    const saved = window.localStorage.getItem("postflow-theme")
-    const isDark = saved === "dark"
-    setDark(isDark)
-    document.documentElement.classList.toggle("dark", isDark)
-  }, [])
+  const [dark, setDark] = useState(() =>
+    typeof window !== "undefined" && window.localStorage.getItem("postflow-theme") === "dark",
+  )
 
   function toggleTheme() {
     const next = !dark

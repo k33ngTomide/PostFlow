@@ -78,7 +78,11 @@ export function CreatePostModal({ open, onClose, onCreate }: CreatePostModalProp
           onSubmit={async (values, helpers) => {
             helpers.setStatus(undefined)
             try {
-              await onCreate(values)
+              await onCreate({
+                title: values.title,
+                body: values.body,
+                userId: Number(values.userId),
+              })
               helpers.resetForm()
             } catch (error: unknown) {
               helpers.setStatus(getErrorMessage(error))
