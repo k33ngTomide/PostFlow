@@ -114,13 +114,7 @@ JSONPlaceholder does not persist newly created records. After a successful `POST
 
 ## Deployment
 
-The project can be deployed on Vercel:
-
-1. Push the repository to GitHub.
-2. Import the repository in Vercel.
-3. Confirm Next.js is selected as the framework.
-4. Add `NEXT_PUBLIC_API_BASE_URL` if you are using a custom API.
-5. Deploy.
+The project is deployed Vercel, it is available at: https://post-flow-gamma.vercel.app/
 
 ## Testing
 
